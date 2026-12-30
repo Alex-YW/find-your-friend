@@ -1,20 +1,23 @@
 import SwiftUI
 
 private extension Activity {
-    var display: (title: String, icon: String, color: Color) {
+    var display: (title: LocalizedStringKey, icon: String, color: Color) {
         switch self {
         case .unknown: return ("Unknown", "questionmark.circle", .gray)
         case .stationary: return ("Stationary", "pause.fill", .orange)
         case .lift(let name):
-            return ("Riding lift" + (name.map { " · " + $0 } ?? ""), "cablecar.fill", .blue)
+            if let name { return ("Riding lift · \(name)", "cablecar.fill", .blue) }
+            return ("Riding lift", "cablecar.fill", .blue)
         case .skiing(let piste):
-            let location: String
+            let title: LocalizedStringKey
             switch piste {
-            case .onPiste(let name): location = "On-piste" + (name.map { " · " + $0 } ?? "")
-            case .offPiste: location = "Off-piste"
-            case .uncertain: location = "Piste uncertain"
+            case .onPiste(let name):
+                if let name { title = "Skiing · On-piste · \(name)" }
+                else { title = "Skiing · On-piste" }
+            case .offPiste: title = "Skiing · Off-piste"
+            case .uncertain: title = "Skiing · Piste uncertain"
             }
-            return ("Skiing · " + location, "figure.skiing.downhill", .green)
+            return (title, "figure.skiing.downhill", .green)
         }
     }
 }
@@ -71,9 +74,14 @@ struct TrackingView: View {
                         metric("Elevation", fix?.elevationText ?? "—", "m").padding(.leading, 10)
                     }
                     Divider()
-                    Label(fix.map { "\($0.latitudeText)   \($0.longitudeText)" } ?? "No current position",
-                          systemImage: "mappin")
-                        .font(.subheadline).monospacedDigit().minimumScaleFactor(0.75)
+                    Label {
+                        if let fix {
+                            Text(verbatim: "\(fix.latitudeText)   \(fix.longitudeText)")
+                        } else {
+                            Text("No current position")
+                        }
+                    } icon: { Image(systemName: "mappin") }
+                    .font(.subheadline).monospacedDigit().minimumScaleFactor(0.75)
                 }
                 .padding(17).panel()
             }
@@ -94,7 +102,7 @@ struct TrackingView: View {
             .frame(width: 50, height: 50).panel(radius: 25)
     }
 
-    private func metric(_ title: String, _ value: String, _ unit: String) -> some View {
+    private func metric(_ title: LocalizedStringKey, _ value: String, _ unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {

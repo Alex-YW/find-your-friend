@@ -10,6 +10,12 @@
 | **v0.4** | In-app simulation and GPX replay with adjustable speed, GPS noise, outages and lift stops | Planned. The short Xcode fixture and core tests are early test aids. | Feed replay through the same classifier as GPS. Compare to separate ground truth. Test 1×, 5×, 10× and 60×, pause, reset and recovery. |
 | **v0.5** | Physical-device beta with background tracking, battery checks, offline recovery and UI refinement | Planned. v0.3 deliberately stops GPS in the background. | Test an hour of locked-screen movement on a real iPhone with the debugger disconnected. Measure battery, gaps and recovery. Repeat in cold weather at Wanlong. |
 
+### v0.3 language checks for the first Xcode run
+
+1. On a fresh install with the iPhone set to English, check that **中文** is selected in the upper left and **开始** appears on the home screen.
+2. Switch to **EN**. Check resort search, GPS messages, the map key, activity labels and the exit prompt. Trail names such as 金龙道 should remain in Chinese.
+3. Relaunch to check that English persists. Switch back to **中文** and repeat, including a denied GPS permission and a named lift ride. Check the layout on a small iPhone.
+
 ## Test record
 
 - **v0.1–v0.3 source** · Swift 6.1.2 on Linux x86-64. Eight XCTest cases passed with no skips. Swift source syntax and Xcode project structure checked. Apple SDK type checking, simulator launch, signing, GPS, UI appearance and all physical-device tests are still open.

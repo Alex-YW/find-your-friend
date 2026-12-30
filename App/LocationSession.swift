@@ -8,7 +8,7 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
     @Published private(set) var tracker = ActivityTracker()
     @Published private(set) var isTracking = false
     @Published private(set) var denied = false
-    @Published private(set) var issue: String?
+    @Published private(set) var issue: LocalizedStringKey?
     let resort: Resort?
 
     override init() {

@@ -9,7 +9,13 @@ struct FindYourFriend: App {
     }
 }
 
+private enum InterfaceLanguage: String {
+    case chinese = "zh-Hans"
+    case english = "en"
+}
+
 private struct RootView: View {
+    @AppStorage("interfaceLanguage") private var language: InterfaceLanguage = .chinese
     @StateObject private var session = LocationSession()
     @Environment(\.scenePhase) private var phase
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -20,13 +26,17 @@ private struct RootView: View {
                 if session.isTracking {
                     TrackingView(session: session, resort: resort)
                 } else {
-                    HomeView(session: session)
+                    HomeView(session: session, language: $language)
                 }
             } else {
                 ContentUnavailableView("Map unavailable", systemImage: "map",
                     description: Text("The bundled Wanlong map could not be read."))
+                    .overlay(alignment: .topLeading) {
+                        LanguagePicker(language: $language).padding()
+                    }
             }
         }
+        .environment(\.locale, Locale(identifier: language.rawValue))
         .onChange(of: phase, initial: true) { _, phase in
             if phase != .inactive { session.setForeground(phase == .active) }
         }
@@ -41,8 +51,23 @@ extension View {
     }
 }
 
+private struct LanguagePicker: View {
+    @Binding var language: InterfaceLanguage
+
+    var body: some View {
+        Picker("Language", selection: $language) {
+            Text(verbatim: "中文").tag(InterfaceLanguage.chinese)
+            Text(verbatim: "EN").tag(InterfaceLanguage.english)
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(width: 112, height: 44)
+    }
+}
+
 private struct HomeView: View {
     @ObservedObject var session: LocationSession
+    @Binding var language: InterfaceLanguage
     @State private var choosing = false
     @Environment(\.openURL) private var openURL
 
@@ -53,16 +78,21 @@ private struct HomeView: View {
             let diameter = min(geo.size.width * 0.48, max(130, geo.size.height * 0.26), 218)
             ScrollView {
                 VStack(spacing: 24) {
-                    Button { choosing = true } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "mountain.2")
-                            Text("Wanlong · 万龙").font(.title3.bold())
-                            Spacer()
-                            Image(systemName: "chevron.down").font(.headline)
+                    HStack(spacing: 12) {
+                        LanguagePicker(language: $language)
+                        Button { choosing = true } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "mountain.2")
+                                Text("Wanlong").font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.down").font(.subheadline)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
-                        .padding(20).panel()
+                        .accessibilityHint("Search offline resorts")
                     }
-                    .accessibilityHint("Search offline resorts")
+                    .padding(10).panel()
                     Spacer(minLength: 10)
                     Button { session.setTracking(true) } label: {
                         VStack(spacing: 8) {
@@ -89,7 +119,8 @@ private struct HomeView: View {
                             if let fix {
                                 Image(systemName: "circle.fill").font(.caption2)
                                     .foregroundStyle(fix.accuracy <= 10 ? Color.green : Color.orange)
-                                Text("\(fix.quality) · ±\(Int(fix.accuracy.rounded())) m")
+                                Text(LocalizedStringKey(fix.quality))
+                                Text(verbatim: "±\(Int(fix.accuracy.rounded())) m")
                             } else {
                                 Text(session.denied ? "Off" : session.issue ?? "Searching…")
                                     .foregroundStyle(.secondary)
@@ -124,7 +155,7 @@ private struct HomeView: View {
         .sheet(isPresented: $choosing) { ResortPicker().presentationDetents([.medium, .large]) }
     }
 
-    private func row(_ title: String, _ symbol: String, _ value: String) -> some View {
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ value: String) -> some View {
         HStack {
             Image(systemName: symbol).frame(width: 22)
             Text(title)
@@ -142,7 +173,7 @@ private struct ResortPicker: View {
     var body: some View {
         NavigationStack {
             List {
-                if query.isEmpty || "Wanlong 万龙 崇礼 Chongli".localizedCaseInsensitiveContains(query) {
+                if query.isEmpty || "Wanlong 万龙滑雪场 崇礼 Chongli".localizedCaseInsensitiveContains(query) {
                     Button { dismiss() } label: {
                         HStack {
                             Label("Wanlong · 万龙", systemImage: "mountain.2")
@@ -151,7 +182,7 @@ private struct ResortPicker: View {
                         }
                     }.tint(.primary)
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    ContentUnavailableView("No matching resorts", systemImage: "magnifyingglass")
                 }
             }
             .navigationTitle("Offline resorts").navigationBarTitleDisplayMode(.inline)

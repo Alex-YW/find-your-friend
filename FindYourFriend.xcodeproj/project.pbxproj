@@ -6,6 +6,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FA00000000000000000000D1 = {
+			isa = PBXBuildFile;
+			fileRef = FA000000000000000000006D;
+		};
+		FA00000000000000000000D2 = {
+			isa = PBXBuildFile;
+			fileRef = FA000000000000000000006E;
+		};
 		FA00000000000000000000C8 = {
 			isa = PBXBuildFile;
 			fileRef = FA0000000000000000000064;
@@ -45,6 +53,18 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FA000000000000000000006D = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json.xcstrings;
+			path = Resources/Localizable.xcstrings;
+			sourceTree = "<group>";
+		};
+		FA000000000000000000006E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json.xcstrings;
+			path = Resources/InfoPlist.xcstrings;
+			sourceTree = "<group>";
+		};
 		FA0000000000000000000064 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -132,6 +152,8 @@
 				FA000000000000000000006A,
 				FA000000000000000000006B,
 				FA000000000000000000006C,
+				FA000000000000000000006D,
+				FA000000000000000000006E,
 				FA0000000000000000000003,
 			);
 			sourceTree = "<group>";
@@ -171,7 +193,7 @@
 			buildConfigurationList = FA000000000000000000000A;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
-			knownRegions = (en, Base,);
+			knownRegions = (en, "zh-Hans", Base,);
 			mainGroup = FA0000000000000000000002;
 			productRefGroup = FA0000000000000000000003;
 			projectDirPath = "";
@@ -189,6 +211,8 @@
 			files = (
 				FA00000000000000000000CF,
 				FA00000000000000000000D0,
+				FA00000000000000000000D1,
+				FA00000000000000000000D2,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

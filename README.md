@@ -8,7 +8,7 @@ An offline iPhone prototype for Wanlong in Chongli. **v0.3 is the current source
 
 1. Install Xcode with an iOS 17 or newer simulator runtime. Clone this repository or unzip the source.
 2. Open `FindYourFriend.xcodeproj`. Choose **FindYourFriend** and an iPhone simulator. Press **⌘R**. All app resources are local. There are no third-party app dependencies.
-3. Allow location access while using the app. Select Wanlong or search for 万龙. Tap **Start**. The map also works if permission is denied. Drag and pinch to explore. The arrow switches between following an in-bounds fix and the full resort. The compass opens the legend. **×** asks before ending the session.
+3. Allow location access while using the app. The first launch uses Simplified Chinese. Tap **EN** in the upper-left **中文 / EN** control for English. The app remembers this choice. Select Wanlong or search for 万龙. Tap **开始 / Start**. The map also works if permission is denied. Drag and pinch to explore. The arrow switches between following an in-bounds fix and the full resort. The compass opens the legend. **×** asks before ending the session.
 4. To move the dot at home, drag [Examples/Wanlong.gpx](Examples/Wanlong.gpx) into the Xcode project navigator locally, leaving target membership unchecked. Run under the debugger and select **Debug → Simulate Location → Wanlong**. The sample travels uphill on part of 五索 and reverses. It tests map movement. Xcode may vary timing and omit speed or elevation accuracy, so use the deterministic tests below for status checks.
 5. For a physical iPhone, select the app target's **Signing & Capabilities**, select your Personal Team and change the bundle identifier if necessary. Connect your iPhone, enable Developer Mode if prompted and select it as the run destination. Stop location simulation before testing real GPS.
 
@@ -35,7 +35,7 @@ These are map estimates. Real widths vary, some designated runs may be missing, 
 
 ## Scope
 
-- English controls, Chinese trail names, metric units, portrait iPhone, iOS 17+.
+- Simplified Chinese and English controls, Chinese trail and lift names, metric units, portrait iPhone, iOS 17+. The iOS language settings control system permission dialogs and the name under the app icon.
 - Home requests periodic foreground fixes for the GPS card. Start enables continuous foreground updates. Exit clears the activity window and resumes home readings. Backgrounding stops updates and clears the window.
 - All position history is temporary and on-device. No accounts, uploads, groups, backend or analytics. External attribution links open only when tapped.
 - The static map is a prototype. No live openings or route guidance. Confirm GPS alignment, trail grades and station locations before relying on the map.
