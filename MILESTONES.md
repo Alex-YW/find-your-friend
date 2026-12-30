@@ -6,13 +6,14 @@
 | --- | --- | --- | --- |
 | **v0.1** | Offline Wanlong trail and lift map, labels, station endpoints, pan, pinch and recenter | Bundled 35 run segments and 9 lifts. Swift decoding, coordinate bounds, travel directions and segment checks passed. | Build on a Mac. Inspect labels, gestures and offline launch in airplane mode. Compare several known station and trail positions to independent GPS readings. |
 | **v0.2** | Searchable resort picker, contour home screen, GPS card, Start, moving marker, speed, elevation and confirmed exit | SwiftUI and Core Location source added. Xcode project references checked. | Check permission grant, denial and recovery, GPS freshness, off-resort behavior, physical movement and session restart on iPhone. |
-| **v0.3** | On-device identification of riding a lift, skiing, stationary and unknown | Current source target. Eight Swift XCTest cases passed on Linux, including a downhill pass beneath a lift and ambiguous adjacent lifts. | Build and run the integrated app. Check activity and map updates together. Measure transition delay and accuracy on independently labeled recordings. |
+| **v0.3** | Identify lift rides, skiing, stationary and unknown. Estimate on-piste, off-piste or uncertain separately for skiers. | Current source target. 14 XCTest cases passed on Linux, including leaving and rejoining a run, skiing between runs and descending under a lift. | Build and run the integrated app. Compare the provisional 26 m centerline threshold with real piste widths. Measure transition delay and accuracy on independently labeled recordings. |
 | **v0.4** | In-app simulation and GPX replay with adjustable speed, GPS noise, outages and lift stops | Planned. The short Xcode fixture and core tests are early test aids. | Feed replay through the same classifier as GPS. Compare to separate ground truth. Test 1×, 5×, 10× and 60×, pause, reset and recovery. |
 | **v0.5** | Physical-device beta with background tracking, battery checks, offline recovery and UI refinement | Planned. v0.3 deliberately stops GPS in the background. | Test an hour of locked-screen movement on a real iPhone with the debugger disconnected. Measure battery, gaps and recovery. Repeat in cold weather at Wanlong. |
 
 ## Test record
 
 - **v0.1–v0.3 source** · Swift 6.1.2 on Linux x86-64. Eight XCTest cases passed with no skips. Swift source syntax and Xcode project structure checked. Apple SDK type checking, simulator launch, signing, GPS, UI appearance and all physical-device tests are still open.
+- **v0.3 piste classification** · 14 XCTest cases passed with no skips on Swift 6.1.2 for Linux. App source syntax checked. Synthetic tracks used the bundled Wanlong map. Native and mountain checks remain open.
 - For each future run, record the commit, phone model, iOS version, GPS source, conditions, observed result and remaining issues here. Keep personal GPS traces out of version control.
 
 ## Proposed targets to measure

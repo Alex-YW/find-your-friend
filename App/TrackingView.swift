@@ -7,8 +7,14 @@ private extension Activity {
         case .stationary: return ("Stationary", "pause.fill", .orange)
         case .lift(let name):
             return ("Riding lift" + (name.map { " · " + $0 } ?? ""), "cablecar.fill", .blue)
-        case .skiing(let name):
-            return ("Skiing" + (name.map { " · " + $0 } ?? ""), "figure.skiing.downhill", .green)
+        case .skiing(let piste):
+            let location: String
+            switch piste {
+            case .onPiste(let name): location = "On-piste" + (name.map { " · " + $0 } ?? "")
+            case .offPiste: location = "Off-piste"
+            case .uncertain: location = "Piste uncertain"
+            }
+            return ("Skiing · " + location, "figure.skiing.downhill", .green)
         }
     }
 }
@@ -113,6 +119,7 @@ private struct MapKey: View {
                     Label("Lift · dashed line", systemImage: "cablecar.fill")
                 }
                 Section("Wanlong · 万龙") {
+                    Text("On-piste and off-piste are estimates based on distance to mapped runs. The map has no surveyed trail edges and may omit runs.")
                     Text("Southeast is up. Tap the location arrow to switch between following your position and the full map.")
                     Text("Prototype map. Positions and grades are estimates. Follow resort signs for open runs and difficulty.")
                     Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)

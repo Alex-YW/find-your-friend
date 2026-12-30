@@ -23,7 +23,15 @@ xcodebuild -project FindYourFriend.xcodeproj -scheme FindYourFriend \
 
 Run `swift test` at the repository root with Swift 5.9 or newer. The package compiles the same [map reader](Core/Resort.swift) and [classifier](Core/Activity.swift) used by the iOS target. The XCTest suite loads the bundled map. It needs no GPS or internet.
 
-The classifier uses up to 15 seconds of fixes. It needs at least four samples over eight seconds before assigning a status. A lift requires ascent and forward travel along a mapped lift. A fast descent under the same line can register as skiing. Nearby parallel routes may suppress the name. Poor or missing evidence yields **Unknown**. Thresholds are provisional.
+The classifier uses up to 15 seconds of fixes. It needs at least four samples spanning eight seconds before assigning a status. A lift requires ascent and forward travel along a mapped lift. In the Wanlong map area, downhill displacement and elevation loss can indicate skiing even between trails or under a lift. Insufficient motion evidence yields **Unknown**.
+
+For a detected descent, the panel estimates piste status separately. The dataset contains trail centerlines, so the prototype assumes 26 m on each side of a line. It compares the last three fixes to the nearest run at each position, accounting for reported horizontal accuracy.
+
+- **Skiing · On-piste** means all three fixes are inside that distance even after adding GPS uncertainty. A trail name appears only when recent movement identifies it confidently.
+- **Skiing · Off-piste** means all three fixes remain outside that distance after subtracting GPS uncertainty.
+- **Skiing · Piste uncertain** covers mixed readings and uncertain edges.
+
+These are map estimates. Real widths vary, some designated runs may be missing, and other downhill motion can resemble skiing. No forest data is used.
 
 ## Scope
 

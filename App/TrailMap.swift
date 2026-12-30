@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// Look uphill towards the southeast. The compass rotates by the same angle.
-private func mapPoint(_ p: Point) -> CGPoint {
-    let c = -0.5, s = sqrt(0.75)
-    return CGPoint(x: c * p.east - s * p.north, y: -s * p.east - c * p.north)
-}
-
 struct TrailMap: View {
     let resort: Resort
     let fix: Fix?
@@ -17,12 +11,6 @@ struct TrailMap: View {
     @GestureState private var drag = CGSize.zero
     @GestureState private var pinch: MagnifyGesture.Value?
 
-    private var bounds: CGRect {
-        resort.routes.flatMap(\.points).reduce(CGRect.null) {
-            $0.union(CGRect(origin: mapPoint($1), size: CGSize(width: 1, height: 1)))
-        }
-    }
-
     private func focus(_ target: CGPoint?) {
         following = target != nil
         zoom = following ? 3.0 : 1
@@ -32,11 +20,11 @@ struct TrailMap: View {
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let area = bounds
+            let area = resort.mapBounds
             let base = min(size.width * 0.88 / area.width, size.height * 0.58 / area.height)
             let anchor = CGPoint(x: size.width / 2, y: size.height * 0.40)
-            let target = fix.map { mapPoint($0.point) }.flatMap { point in
-                area.insetBy(dx: -150, dy: -150).contains(point) ? point : nil
+            let target = fix.flatMap { location in
+                resort.covers(location.point) ? location.point.mapPoint : nil
             }
             let origin = (following ? target : nil) ?? center ?? CGPoint(x: area.midX, y: area.midY)
             let scale = base * min(16, max(1, zoom * (pinch?.magnification ?? 1)))
@@ -44,7 +32,7 @@ struct TrailMap: View {
 
             Canvas { context, _ in
                 func screen(_ point: Point) -> CGPoint {
-                    let local = mapPoint(point)
+                    let local = point.mapPoint
                     return CGPoint(x: anchor.x + (local.x - current.x) * scale,
                                    y: anchor.y + (local.y - current.y) * scale)
                 }

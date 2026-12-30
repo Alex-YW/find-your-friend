@@ -20,8 +20,12 @@ struct Fix {
     }
 }
 
+enum PisteStatus: Equatable {
+    case onPiste(String?), offPiste, uncertain
+}
+
 enum Activity: Equatable {
-    case unknown, stationary, skiing(String?), lift(String?)
+    case unknown, stationary, skiing(PisteStatus), lift(String?)
 }
 
 /// GPS and map only. Distances and speeds are in metres and seconds.
@@ -85,12 +89,41 @@ struct ActivityTracker {
         let ascending = height > 0
         guard ascending ? (1.2...8).contains(pace) : (2...45).contains(pace) else { return .unknown }
 
-        // Check progress along the entire path, not just proximity at the latest fix.
-        let kind: Route.Kind = ascending ? .lift : .run
-        var matches: [(name: String, score: Double)] = []
+        if ascending {
+            let matches = matchingRoutes(in: resort, kind: .lift, tolerance: 12 + min(12, error))
+            return matches.isEmpty ? .unknown : .lift(routeName(matches, accuracy: error))
+        }
+
+        // A descent doesn't require a route match. Avoid inferring skiing on distant roads.
+        guard resort.covers(last.point) else { return .unknown }
+        return .skiing(pisteStatus(in: resort, accuracy: error))
+    }
+
+    private func pisteStatus(in resort: Resort, accuracy: Double) -> PisteStatus {
+        // The extract has centerlines, not surveyed edges. Check the last three fixes
+        // against any run, so a transition between connected segments stays on piste.
+        let halfWidth = 26.0
+        let runs = resort.routes.filter { $0.kind == .run }
+        let recent = window.suffix(3).map { fix in
+            let distance = runs.lazy.map { $0.project(fix.point).offset }.min() ?? .infinity
+            return (distance: distance, error: fix.accuracy)
+        }
+        if recent.allSatisfy({ $0.distance - $0.error > halfWidth }) { return .offPiste }
+        guard recent.allSatisfy({ $0.distance + $0.error <= halfWidth }) else { return .uncertain }
+
+        // Require longer evidence for a specific name than for being on a piste.
+        let matches = matchingRoutes(in: resort, kind: .run, tolerance: halfWidth + min(12, accuracy))
+        return .onPiste(routeName(matches, accuracy: accuracy))
+    }
+
+    private typealias Match = (name: String, score: Double)
+
+    private func matchingRoutes(in resort: Resort, kind: Route.Kind, tolerance: Double) -> [Match] {
+        guard let first = window.first, let last = window.last else { return [] }
+        let displacement = first.point.distance(to: last.point)
+        var matches: [Match] = []
         for route in resort.routes where route.kind == kind {
             let end = route.project(last.point)
-            let tolerance = (ascending ? 12.0 : 26.0) + min(12, error)
             guard end.offset <= tolerance else { continue }
             let start = route.project(first.point)
             guard end.progress - start.progress >= displacement * 0.6 else { continue }
@@ -98,19 +131,14 @@ struct ActivityTracker {
             guard offsets.filter({ $0 <= tolerance }).count * 4 >= window.count * 3 else { continue }
             matches.append((route.name, offsets.reduce(0, +) / Double(offsets.count)))
         }
-        matches.sort { $0.score < $1.score }
-        var name: String?
-        if let best = matches.first, !best.name.isEmpty,
-           !matches.dropFirst().contains(where: { $0.name != best.name && $0.score - best.score < error }) {
-            name = best.name
-        }
-        if ascending { return matches.isEmpty ? .unknown : .lift(name) }
-        // A descent can cross a lift between mapped runs. Never use lift proximity alone.
-        if !matches.isEmpty { return .skiing(name) }
-        let nearLift = resort.routes.contains {
-            $0.kind == .lift && $0.project(last.point).offset <= 22
-                && $0.project(first.point).offset <= 22
-        }
-        return nearLift && pace > 4 ? .skiing(nil) : .unknown
+        return matches.sorted { $0.score < $1.score }
+    }
+
+    private func routeName(_ matches: [Match], accuracy: Double) -> String? {
+        guard let best = matches.first, !best.name.isEmpty,
+              !matches.dropFirst().contains(where: {
+                  $0.name != best.name && $0.score - best.score < accuracy
+              }) else { return nil }
+        return best.name
     }
 }

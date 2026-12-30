@@ -42,15 +42,59 @@ final class ActivityTests: XCTestCase {
 
     func testDescentBeneathLift() {
         for t in 0...14 { sample(t, travel: -9 * Double(t), ascent: -2 * Double(t), speed: 9) }
-        guard case .skiing = tracker.activity else { return XCTFail("Expected downhill skiing") }
+        XCTAssertEqual(tracker.activity, .skiing(.offPiste))
+    }
+
+    // Parallel descents at 10 m/s, starting on 金龙道 or offset toward 恐龙道.
+    private func descend(_ t: Int, west: Double) {
+        sample(t, travel: 0, ascent: -3 * Double(t), speed: 10,
+               lat: 40.95752 + Double(t) * 0.00009,
+               lon: 115.39815 + Double(t) * 0.000012 - west / 84_170)
     }
 
     func testNamedDownhillRun() {
-        for t in 0...12 {
-            sample(t, travel: 0, ascent: -3 * Double(t), speed: 10,
-                   lat: 40.95752 + Double(t) * 0.00009, lon: 115.39815 + Double(t) * 0.000012)
+        for t in 0...12 { descend(t, west: 0) }
+        XCTAssertEqual(tracker.activity, .skiing(.onPiste("金龙道")))
+    }
+
+    func testSkiingBetweenRunsAwayFromLifts() {
+        for t in 0...12 { descend(t, west: 55) }
+        XCTAssertEqual(tracker.activity, .skiing(.offPiste))
+    }
+
+    func testPisteEdgeDoesNotEraseSkiing() {
+        for t in 0...12 { descend(t, west: 26) }
+        XCTAssertEqual(tracker.activity, .skiing(.uncertain))
+    }
+
+    func testLeavingAndRejoiningRun() {
+        for t in 0...10 { descend(t, west: 0) }
+        XCTAssertEqual(tracker.activity, .skiing(.onPiste("金龙道")))
+        for t in 11...16 { descend(t, west: 9 * Double(t - 10)) }
+        XCTAssertEqual(tracker.activity, .skiing(.offPiste))
+        for t in 17...22 { descend(t, west: 9 * Double(22 - t)) }
+        XCTAssertEqual(tracker.activity, .skiing(.onPiste(nil)))
+    }
+
+    func testUnnamedMappedRunIsStillOnPiste() {
+        for t in 0...10 {
+            sample(t, travel: 0, ascent: -Double(t), speed: 9,
+                   lat: 40.95453, lon: 115.38995 - Double(t) * 0.000105)
         }
-        XCTAssertEqual(tracker.activity, .skiing("金龙道"))
+        XCTAssertEqual(tracker.activity, .skiing(.onPiste(nil)))
+    }
+
+    func testDownhillOutsideWanlongDoesNotCountAsOffPiste() {
+        for t in 0...12 { sample(t, travel: -8 * Double(t), ascent: -Double(t), lat: 40.5) }
+        XCTAssertEqual(tracker.activity, .unknown)
+    }
+
+    func testLevelTravelBetweenRunsIsNotSkiing() {
+        for t in 0...12 {
+            sample(t, travel: 0, ascent: 0, speed: 8,
+                   lat: 40.95752 + Double(t) * 0.00007, lon: 115.39755)
+        }
+        XCTAssertEqual(tracker.activity, .unknown)
     }
 
     func testOffResortAndMissingAltitude() {

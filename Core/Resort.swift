@@ -17,6 +17,12 @@ struct Point: Equatable {
     func distance(to other: Point) -> Double {
         hypot(east - other.east, north - other.north)
     }
+
+    /// Map metres with the app's uphill bearing (120°) at the top.
+    var mapPoint: CGPoint {
+        let c = -0.5, s = sqrt(0.75)
+        return CGPoint(x: c * east - s * north, y: -s * east - c * north)
+    }
 }
 
 struct Route {
@@ -47,6 +53,12 @@ struct Route {
 
 struct Resort {
     let routes: [Route]
+    let mapBounds: CGRect
+
+    // The same outer limit as the map's location marker. This is not a resort boundary.
+    func covers(_ point: Point) -> Bool {
+        mapBounds.insetBy(dx: -150, dy: -150).contains(point.mapPoint)
+    }
 
     private struct Collection: Decodable {
         struct Feature: Decodable {
@@ -81,6 +93,9 @@ struct Resort {
             else { throw MapError.invalidMap }
             let points = line.map { Point(latitude: $0[1], longitude: $0[0]) }
             return Route(kind: meta.kind, name: meta.name, category: meta.category, points: points)
+        }
+        mapBounds = routes.flatMap(\.points).reduce(CGRect.null) {
+            $0.union(CGRect(origin: $1.mapPoint, size: CGSize(width: 1, height: 1)))
         }
     }
 }
