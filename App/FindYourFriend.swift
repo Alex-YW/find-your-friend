@@ -71,8 +71,6 @@ private struct HomeView: View {
     @State private var choosing = false
     @Environment(\.openURL) private var openURL
 
-    private var fix: Fix? { session.tracker.latest }
-
     var body: some View {
         GeometryReader { geo in
             let diameter = min(geo.size.width * 0.48, max(130, geo.size.height * 0.26), 218)
@@ -94,48 +92,10 @@ private struct HomeView: View {
                     }
                     .padding(10).panel()
                     Spacer(minLength: 10)
-                    Button { session.setTracking(true) } label: {
-                        VStack(spacing: 8) {
-                            Image(systemName: "play.fill").font(.system(size: diameter * 0.21))
-                            Text("Start").font(.title.bold())
-                        }
-                        .foregroundStyle(.white)
-                        .frame(width: diameter, height: diameter)
-                        .background(Color(white: 0.14), in: Circle())
-                        .overlay {
-                            ForEach([12.0, 22.0], id: \.self) { inset in
-                                Circle().stroke(Color.gray.opacity(0.24), lineWidth: 0.8).padding(-inset)
-                            }
-                        }
-                        .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
-                    }
-                    .padding(.vertical, 18)
+                    StartButton(diameter: diameter) { session.setTracking(true) }
+                        .padding(.vertical, 18)
                     Spacer(minLength: 10)
-                    VStack(spacing: 0) {
-                        HStack {
-                            Image(systemName: "location").frame(width: 22)
-                            Text("GPS accuracy")
-                            Spacer()
-                            if let fix {
-                                Image(systemName: "circle.fill").font(.caption2)
-                                    .foregroundStyle(fix.accuracy <= 10 ? Color.green : Color.orange)
-                                Text(LocalizedStringKey(fix.quality))
-                                Text(verbatim: "±\(Int(fix.accuracy.rounded())) m")
-                            } else {
-                                Text(session.denied ? "Off" : session.issue ?? "Searching…")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(.vertical, 14)
-                        Divider()
-                        row("Latitude", "scope", fix?.latitudeText ?? "—")
-                        Divider()
-                        row("Longitude", "scope", fix?.longitudeText ?? "—")
-                        Divider()
-                        row("Elevation", "mountain.2", fix.map { "\($0.elevationText) m" } ?? "—")
-                    }
-                    .font(.subheadline).monospacedDigit()
-                    .padding(.horizontal, 16).padding(.vertical, 4).panel()
+                    ReadingsPanel(gps: session.home, denied: session.denied, issue: session.issue)
                     if session.denied {
                         Button("Enable location in Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -154,15 +114,151 @@ private struct HomeView: View {
         .buttonStyle(.plain)
         .sheet(isPresented: $choosing) { ResortPicker().presentationDetents([.medium, .large]) }
     }
+}
 
-    private func row(_ title: LocalizedStringKey, _ symbol: String, _ value: String) -> some View {
-        HStack {
-            Image(systemName: symbol).frame(width: 22)
-            Text(title)
-            Spacer()
-            Text(value).fontWeight(.medium)
+private struct ReadingsPanel: View {
+    @ObservedObject var gps: HomeGPS
+    let denied: Bool
+    let issue: LocalizedStringKey?
+
+    var body: some View {
+        let readings = gps.readings
+        let fix = readings.fix
+        VStack(spacing: 0) {
+            row("GPS accuracy", "location") {
+                if let fix {
+                    if readings.locationStale { lastKnown }
+                    ReadingNumber(value: String(format: "±%.0f", fix.accuracy))
+                        .accessibilityValue(Text(LocalizedStringKey(fix.quality)))
+                    Text(verbatim: "m")
+                } else {
+                    Text(denied ? "Off" : issue ?? "Searching…")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Divider()
+            row("Coordinates", "scope") {
+                if let fix {
+                    HStack(spacing: 10) {
+                        ReadingNumber(value: fix.latitudeText)
+                        ReadingNumber(value: fix.longitudeText)
+                    }
+                    .font(.footnote.weight(.medium))
+                } else {
+                    Text(verbatim: "—")
+                }
+            }
+            Divider()
+            row("Elevation", "mountain.2") {
+                if readings.elevationStale && !readings.locationStale { lastKnown }
+                ReadingNumber(value: readings.elevation?.formatted(.number.precision(.fractionLength(0))) ?? "—")
+                Text(verbatim: "m")
+            }
         }
-        .padding(.vertical, 13)
+        .font(.subheadline).monospacedDigit()
+        .padding(.horizontal, 16).padding(.vertical, 4).panel()
+    }
+
+    private var lastKnown: some View {
+        Text("Last known").font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func row<Values: View>(_ title: LocalizedStringKey, _ symbol: String,
+                                   @ViewBuilder values: () -> Values) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).frame(width: 20)
+            Text(title).layoutPriority(1)
+            Spacer(minLength: 0)
+            HStack(spacing: 4, content: values).fontWeight(.medium)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ReadingNumber: View {
+    let value: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text(verbatim: value)
+            .contentTransition(.numericText())
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: value)
+    }
+}
+
+private struct StartButton: View {
+    let diameter: CGFloat
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Button(action: action) {
+            if reduceMotion {
+                face
+            } else {
+                face.phaseAnimator([false, true]) { content, expanded in
+                    content.scaleEffect(expanded ? 1.035 : 1)
+                } animation: { _ in
+                    .easeInOut(duration: 2.2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var face: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "play.fill")
+                .font(.system(size: diameter * 0.21))
+                .accessibilityHidden(true)
+            Text("Start").font(.title.bold())
+        }
+        .foregroundStyle(.white)
+        .frame(width: diameter, height: diameter)
+        .background { glass }
+        .contentShape(Circle())
+        .shadow(color: .black.opacity(0.2), radius: 14, y: 7)
+        .background {
+            ForEach([12.0, 22.0], id: \.self) { inset in
+                Circle().stroke(Color.gray.opacity(0.24), lineWidth: 0.8).padding(-inset)
+            }
+        }
+    }
+
+    @ViewBuilder private var glass: some View {
+        if reduceTransparency {
+            Circle().fill(Color(white: 0.14))
+        } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                Circle().fill(.clear)
+                    .glassEffect(.regular.tint(.black.opacity(0.82)).interactive(), in: Circle())
+            } else {
+                shadedGlass
+            }
+            #else
+            shadedGlass
+            #endif
+        }
+    }
+
+    private var shadedGlass: some View {
+        Circle().fill(.ultraThinMaterial)
+            .overlay {
+                Circle().fill(LinearGradient(
+                    colors: [Color(white: 0.28), Color(white: 0.08), Color(white: 0.16)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )).opacity(0.94)
+            }
+            .overlay {
+                Circle().strokeBorder(LinearGradient(
+                    colors: [.white.opacity(0.88), .clear, .white.opacity(0.42)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), lineWidth: 1.5)
+            }
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-struct Fix {
+struct Fix: Equatable {
     let time: Date
     let latitude: Double
     let longitude: Double
@@ -10,6 +10,13 @@ struct Fix {
     let speed: Double? // m/s
 
     var point: Point { Point(latitude: latitude, longitude: longitude) }
+
+    func isCurrent(at now: Date) -> Bool {
+        (-2...10).contains(now.timeIntervalSince(time))
+            && (-90...90).contains(latitude) && (-180...180).contains(longitude)
+            && accuracy >= 0 && accuracy.isFinite
+    }
+
     var quality: String {
         switch accuracy {
         case ...5: return "Excellent"
@@ -42,9 +49,7 @@ struct ActivityTracker {
 
     mutating func receive(_ fix: Fix, at now: Date, resort: Resort) {
         expire(at: now)
-        guard (-2...10).contains(now.timeIntervalSince(fix.time)),
-              (-90...90).contains(fix.latitude), (-180...180).contains(fix.longitude),
-              fix.accuracy >= 0, fix.accuracy.isFinite else { return }
+        guard fix.isCurrent(at: now) else { return }
         if let latest, fix.time <= latest.time { return }
         if let last = window.last {
             let elapsed = fix.time.timeIntervalSince(last.time)

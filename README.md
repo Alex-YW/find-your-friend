@@ -1,6 +1,6 @@
 # Find Your Friend · 万龙
 
-An offline iPhone prototype for Wanlong in Chongli. **v0.3 is the current source milestone.** The shared Swift code has passed Linux tests. The iOS target still needs its first Xcode build and on-device verification.
+An offline iPhone prototype for Wanlong in Chongli. **v0.3 is the current source milestone.** The first phone installation succeeded. The revised home screen still needs an Xcode build and on-device verification.
 
 [Five testing milestones](MILESTONES.md) · [Map source and license](MAP.md)
 
@@ -42,6 +42,7 @@ These are map estimates. Real widths vary, some designated runs may be missing, 
 ## Scope
 
 - Simplified Chinese and English controls, Chinese trail and lift names, metric units, portrait iPhone, iOS 17+. The iOS language settings control system permission dialogs and the name under the app icon.
-- Home requests periodic foreground fixes for the GPS card. Start enables continuous foreground updates. Exit clears the activity window and resumes home readings. Backgrounding stops updates and clears the window.
+- Home requests GPS about every ten seconds. The panel keeps the last coordinates and elevation while waiting. After 30 seconds without a valid reading, “Last known” appears beside GPS accuracy or beside elevation if only altitude is stale. Start enables continuous foreground updates. Exit clears the activity window and resumes home readings. Backgrounding stops updates and clears the readings.
+- Start uses dark Liquid Glass when built with Xcode 26 for iOS 26 or later and a shaded material on earlier versions. Reduce Motion disables the breathing effect and digit animations.
 - All position history is temporary and on-device. No accounts, uploads, groups, backend or analytics. External attribution links open only when tapped.
 - The static map is a prototype. No live openings or route guidance. Confirm GPS alignment, trail grades and station locations before relying on the map.

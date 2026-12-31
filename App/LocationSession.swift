@@ -1,10 +1,25 @@
 import CoreLocation
 import SwiftUI
 
+/// Only the readings panel subscribes to routine home updates.
+final class HomeGPS: ObservableObject {
+    @Published private(set) var readings = HomeReadings()
+
+    func update(at now: Date, with candidate: Fix? = nil) {
+        var next = readings
+        next.update(at: now, with: candidate)
+        if next != readings { readings = next }
+    }
+
+    func clear() { readings = HomeReadings() }
+}
+
 /// Created by SwiftUI on the main thread, which also delivers manager callbacks.
 final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var foreground = false
+    private var nextHomeRequest: Date?
+    let home = HomeGPS()
     @Published private(set) var tracker = ActivityTracker()
     @Published private(set) var isTracking = false
     @Published private(set) var denied = false
@@ -25,6 +40,8 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
         foreground = active
         if !active {
             manager.stopUpdatingLocation()
+            nextHomeRequest = nil
+            home.clear()
             tracker = ActivityTracker()
         } else {
             configure()
@@ -34,6 +51,11 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
     func setTracking(_ active: Bool) {
         guard isTracking != active else { return }
         manager.stopUpdatingLocation()
+        if active {
+            home.clear()
+        } else {
+            home.update(at: Date(), with: tracker.latest)
+        }
         isTracking = active
         tracker = ActivityTracker()
         configure()
@@ -41,6 +63,7 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
 
     private func configure() {
         guard foreground else { return }
+        nextHomeRequest = nil
         let status = manager.authorizationStatus
         denied = status == .denied || status == .restricted
         issue = nil
@@ -54,21 +77,29 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
             } else {
                 // Home only requests a fix for the GPS card. Exit stops continuous updates.
                 manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-                manager.requestLocation()
+                requestHomeFix(at: Date())
             }
         default:
             manager.stopUpdatingLocation()
+            home.clear()
             tracker = ActivityTracker()
         }
     }
 
+    private func requestHomeFix(at now: Date) {
+        // Pace retries by request time, even if the last successful fix is much older.
+        nextHomeRequest = now.addingTimeInterval(10)
+        manager.requestLocation()
+    }
+
     func tick() {
         guard foreground else { return }
+        let now = Date()
         if isTracking {
-            tracker.expire(at: Date())
-        } else if !denied, let fix = tracker.latest, Date().timeIntervalSince(fix.time) > 10 {
-            tracker = ActivityTracker()
-            configure()
+            tracker.expire(at: now)
+        } else if let nextHomeRequest {
+            home.update(at: now)
+            if now >= nextHomeRequest { requestHomeFix(at: now) }
         }
     }
 
@@ -88,17 +119,27 @@ final class LocationSession: NSObject, ObservableObject, CLLocationManagerDelega
                           altitude: location.verticalAccuracy >= 0 ? location.altitude : nil,
                           verticalAccuracy: location.verticalAccuracy >= 0 ? location.verticalAccuracy : nil,
                           speed: location.speed >= 0 ? location.speed : nil)
-            tracker.receive(fix, at: now, resort: resort)
+            if isTracking {
+                tracker.receive(fix, at: now, resort: resort)
+            } else {
+                home.update(at: now, with: fix)
+            }
         }
-        issue = tracker.latest == nil ? "Waiting for a fresh fix" : nil
+        if (isTracking ? tracker.latest : home.readings.fix) == nil {
+            issue = "Waiting for a fresh fix"
+        } else if issue != nil {
+            issue = nil
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         if (error as? CLError)?.code == .denied {
             denied = true
+            nextHomeRequest = nil
+            home.clear()
             tracker = ActivityTracker()
             manager.stopUpdatingLocation()
-        } else {
+        } else if isTracking || home.readings.fix == nil {
             issue = "GPS unavailable"
         }
     }

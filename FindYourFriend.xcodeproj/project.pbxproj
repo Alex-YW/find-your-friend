@@ -6,6 +6,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FA00000000000000000000D3 = {
+			isa = PBXBuildFile;
+			fileRef = FA0000000000000000000070;
+		};
 		FA00000000000000000000D1 = {
 			isa = PBXBuildFile;
 			fileRef = FA000000000000000000006D;
@@ -53,6 +57,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FA0000000000000000000070 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Core/HomeReadings.swift;
+			sourceTree = "<group>";
+		};
 		FA000000000000000000006F = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.xml;
@@ -156,6 +166,7 @@
 				FA0000000000000000000068,
 				FA0000000000000000000069,
 				FA000000000000000000006A,
+				FA0000000000000000000070,
 				FA000000000000000000006B,
 				FA000000000000000000006C,
 				FA000000000000000000006D,
@@ -237,6 +248,7 @@
 				FA00000000000000000000CC,
 				FA00000000000000000000CD,
 				FA00000000000000000000CE,
+				FA00000000000000000000D3,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

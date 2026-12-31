@@ -35,6 +35,23 @@
         }
       }
     },
+    "Coordinates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coordinates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经纬度"
+          }
+        }
+      }
+    },
     "Done": {
       "extractionState": "manual",
       "localizations": {
@@ -273,19 +290,19 @@
         }
       }
     },
-    "Latitude": {
+    "Last known": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Latitude"
+            "value": "Last known"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "纬度"
+            "value": "上次定位"
           }
         }
       }
@@ -320,23 +337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "定位已关闭"
-          }
-        }
-      }
-    },
-    "Longitude": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Longitude"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "经度"
           }
         }
       }
