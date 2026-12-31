@@ -290,19 +290,53 @@
         }
       }
     },
-    "Last known": {
+    "Last updated": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last known"
+            "value": "Last updated"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次定位"
+            "value": "上次更新"
+          }
+        }
+      }
+    },
+    "· GPS delayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· GPS delayed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 定位延迟"
+          }
+        }
+      }
+    },
+    "· Elevation delayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· Elevation delayed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 海拔更新延迟"
           }
         }
       }

@@ -42,7 +42,8 @@ These are map estimates. Real widths vary, some designated runs may be missing, 
 ## Scope
 
 - Simplified Chinese and English controls, Chinese trail and lift names, metric units, portrait iPhone, iOS 17+. The iOS language settings control system permission dialogs and the name under the app icon.
-- Home requests GPS about every ten seconds. The panel keeps the last coordinates and elevation while waiting. After 30 seconds without a valid reading, “Last known” appears beside GPS accuracy or beside elevation if only altitude is stale. Start enables continuous foreground updates. Exit clears the activity window and resumes home readings. Backgrounding stops updates and clears the readings.
+- Home requests GPS about every ten seconds. The three tags under Start show accuracy, latitude and longitude in decimal degrees, and elevation. “Last updated” shows the time of the latest accepted position. The tags retain the last valid values while waiting. After 30 seconds, the line below the tags indicates whether GPS or just elevation is delayed.
+- Start enables continuous foreground updates. Exit clears the activity window and resumes home readings. Backgrounding stops updates and clears the readings.
 - Start uses dark Liquid Glass when built with Xcode 26 for iOS 26 or later and a shaded material on earlier versions. Reduce Motion disables the breathing effect and digit animations.
 - All position history is temporary and on-device. No accounts, uploads, groups, backend or analytics. External attribution links open only when tapped.
 - The static map is a prototype. No live openings or route guidance. Confirm GPS alignment, trail grades and station locations before relying on the map.

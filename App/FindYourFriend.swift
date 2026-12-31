@@ -74,6 +74,8 @@ private struct HomeView: View {
     var body: some View {
         GeometryReader { geo in
             let diameter = min(geo.size.width * 0.48, max(130, geo.size.height * 0.26), 218)
+            let margin: CGFloat = geo.size.width < 375 ? 12 : 22
+            let contentWidth = max(0, min(geo.size.width, 540) - 2 * margin)
             ScrollView {
                 VStack(spacing: 24) {
                     HStack(spacing: 12) {
@@ -94,8 +96,8 @@ private struct HomeView: View {
                     Spacer(minLength: 10)
                     StartButton(diameter: diameter) { session.setTracking(true) }
                         .padding(.vertical, 18)
-                    Spacer(minLength: 10)
-                    ReadingsPanel(gps: session.home, denied: session.denied, issue: session.issue)
+                    ReadingsTags(gps: session.home, denied: session.denied, issue: session.issue,
+                                 width: contentWidth)
                     if session.denied {
                         Button("Enable location in Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -103,9 +105,11 @@ private struct HomeView: View {
                     } else if session.issue != nil {
                         Button("Retry GPS") { session.refresh() }
                     }
+                    Spacer(minLength: 10)
                 }
-                .padding(.horizontal, 22).padding(.top, 16).padding(.bottom, 30)
-                .frame(maxWidth: 540, minHeight: geo.size.height)
+                .padding(.top, 16).padding(.bottom, 30)
+                .frame(width: contentWidth)
+                .frame(minHeight: geo.size.height)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -116,63 +120,68 @@ private struct HomeView: View {
     }
 }
 
-private struct ReadingsPanel: View {
+private struct ReadingsTags: View {
     @ObservedObject var gps: HomeGPS
     let denied: Bool
     let issue: LocalizedStringKey?
+    let width: CGFloat
+    @Environment(\.locale) private var locale
 
     var body: some View {
         let readings = gps.readings
         let fix = readings.fix
-        VStack(spacing: 0) {
-            row("GPS accuracy", "location") {
-                if let fix {
-                    if readings.locationStale { lastKnown }
-                    ReadingNumber(value: String(format: "±%.0f", fix.accuracy))
-                        .accessibilityValue(Text(LocalizedStringKey(fix.quality)))
-                    Text(verbatim: "m")
-                } else {
-                    Text(denied ? "Off" : issue ?? "Searching…")
-                        .foregroundStyle(.secondary)
-                }
+        // Reserve half the row for coordinates and keep both side tags steady as digits change.
+        let gap: CGFloat = 6
+        let sideWidth = max(0, width / 4 - gap)
+        VStack(spacing: 10) {
+            HStack(spacing: gap) {
+                tag("GPS accuracy", "location.fill",
+                    fix.map { String(format: "±%.0f m", $0.accuracy) } ?? "—")
+                    .frame(width: sideWidth)
+                    .accessibilityHint(Text(LocalizedStringKey(fix?.quality ?? "")))
+                tag("Coordinates", "scope",
+                    fix.map { String(format: "%.5f, %.5f", $0.latitude, $0.longitude) } ?? "—")
+                tag("Elevation", "mountain.2.fill",
+                    readings.elevation.map { String(format: "%.0f m", $0) } ?? "—")
+                    .frame(width: sideWidth)
             }
-            Divider()
-            row("Coordinates", "scope") {
+            HStack(spacing: 5) {
                 if let fix {
-                    HStack(spacing: 10) {
-                        ReadingNumber(value: fix.latitudeText)
-                        ReadingNumber(value: fix.longitudeText)
+                    Text("Last updated")
+                    ReadingNumber(value: fix.time.formatted(
+                        Date.FormatStyle(date: .omitted, time: .standard, locale: locale)
+                    ))
+                    if readings.locationStale {
+                        Text("· GPS delayed")
+                    } else if readings.elevationStale {
+                        Text("· Elevation delayed")
                     }
-                    .font(.footnote.weight(.medium))
                 } else {
-                    Text(verbatim: "—")
+                    Text(denied ? "Location off" : issue ?? "Searching…")
                 }
             }
-            Divider()
-            row("Elevation", "mountain.2") {
-                if readings.elevationStale && !readings.locationStale { lastKnown }
-                ReadingNumber(value: readings.elevation?.formatted(.number.precision(.fractionLength(0))) ?? "—")
-                Text(verbatim: "m")
-            }
+            .font(.caption).foregroundStyle(.secondary)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .accessibilityElement(children: .combine)
         }
-        .font(.subheadline).monospacedDigit()
-        .padding(.horizontal, 16).padding(.vertical, 4).panel()
+        .monospacedDigit()
     }
 
-    private var lastKnown: some View {
-        Text("Last known").font(.caption).foregroundStyle(.secondary)
-    }
-
-    private func row<Values: View>(_ title: LocalizedStringKey, _ symbol: String,
-                                   @ViewBuilder values: () -> Values) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol).frame(width: 20)
-            Text(title).layoutPriority(1)
-            Spacer(minLength: 0)
-            HStack(spacing: 4, content: values).fontWeight(.medium)
+    private func tag(_ title: LocalizedStringKey, _ symbol: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .foregroundStyle(.secondary)
+                .frame(width: 14)
+                .accessibilityLabel(Text(title))
+            ReadingNumber(value: value)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
         }
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .padding(.vertical, 14)
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 6)
+        .frame(minHeight: 36)
+        .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
         .accessibilityElement(children: .combine)
     }
 }

@@ -18,6 +18,7 @@
 
 ## Test record
 
+- **v0.3 compact readings** · Check that the three tags stay in one row directly under Start on a small iPhone. In both languages, verify that only changing digits animate and that the time below the tags advances only on a valid GPS update. Check the delay message after 30 seconds without an update.
 - **v0.3 home screen** · The first iPhone installation succeeded. The tester reported a flash and recurring “Searching” during periodic location refreshes. The updated source retains readings and combines latitude and longitude. All 17 Linux XCTest cases passed. On the next phone build, watch several refreshes, verify the coordinates fit in both languages, and check Start with Reduce Motion on and off.
 - **v0.1–v0.3 source** · Swift 6.1.2 on Linux x86-64. Eight XCTest cases passed with no skips. Swift source syntax and Xcode project structure checked. Apple SDK type checking, simulator launch, signing, GPS, UI appearance and all physical-device tests are still open.
 - **v0.3 piste classification** · 14 XCTest cases passed with no skips on Swift 6.1.2 for Linux. App source syntax checked. Synthetic tracks used the bundled Wanlong map. Native and mountain checks remain open.
