@@ -96,8 +96,7 @@ private struct HomeView: View {
                     Spacer(minLength: 10)
                     StartButton(diameter: diameter) { session.setTracking(true) }
                         .padding(.vertical, 18)
-                    ReadingsTags(gps: session.home, denied: session.denied, issue: session.issue,
-                                 width: contentWidth)
+                    GPSSignalButton(gps: session.home, denied: session.denied, issue: session.issue)
                     if session.denied {
                         Button("Enable location in Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -120,80 +119,150 @@ private struct HomeView: View {
     }
 }
 
-private struct ReadingsTags: View {
+private struct GPSSignalButton: View {
     @ObservedObject var gps: HomeGPS
     let denied: Bool
     let issue: LocalizedStringKey?
-    let width: CGFloat
-    @Environment(\.locale) private var locale
+    @State private var showingDetails = false
 
     var body: some View {
         let readings = gps.readings
-        let fix = readings.fix
-        // Reserve half the row for coordinates and keep both side tags steady as digits change.
-        let gap: CGFloat = 6
-        let sideWidth = max(0, width / 4 - gap)
-        VStack(spacing: 10) {
-            HStack(spacing: gap) {
-                tag("GPS accuracy", "location.fill",
-                    fix.map { String(format: "±%.0f m", $0.accuracy) } ?? "—")
-                    .frame(width: sideWidth)
-                    .accessibilityHint(Text(LocalizedStringKey(fix?.quality ?? "")))
-                tag("Coordinates", "scope",
-                    fix.map { String(format: "%.5f, %.5f", $0.latitude, $0.longitude) } ?? "—")
-                tag("Elevation", "mountain.2.fill",
-                    readings.elevation.map { String(format: "%.0f m", $0) } ?? "—")
-                    .frame(width: sideWidth)
-            }
-            HStack(spacing: 5) {
-                if let fix {
-                    Text("Last updated")
-                    ReadingNumber(value: fix.time.formatted(
-                        Date.FormatStyle(date: .omitted, time: .standard, locale: locale)
-                    ))
-                    if readings.locationStale {
-                        Text("· GPS delayed")
-                    } else if readings.elevationStale {
-                        Text("· Elevation delayed")
-                    }
+        Button { showingDetails = true } label: {
+            HStack(spacing: 9) {
+                SignalBars(signal: readings.signal)
+                if let fix = readings.fix {
+                    ReadingNumber(Text(verbatim: String(format: "±%.0f m", fix.accuracy)))
+                        .frame(minWidth: 46)
+                    Divider().frame(height: 15)
+                    UpdateAge(timestamp: fix.time)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 56)
                 } else {
                     Text(denied ? "Location off" : issue ?? "Searching…")
+                        .foregroundStyle(.secondary)
                 }
             }
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.subheadline.weight(.medium)).monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.75)
-            .accessibilityElement(children: .combine)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .panel(radius: 22)
+            .contentShape(Capsule())
         }
-        .monospacedDigit()
+        .accessibilityHint("Show GPS details")
+        .sheet(isPresented: $showingDetails) {
+            GPSDetails(gps: gps)
+                .presentationDetents([.height(270), .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+}
+
+private struct SignalBars: View {
+    let signal: HomeReadings.Signal
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var appearance: (color: Color, label: LocalizedStringKey) {
+        switch signal {
+        case .good: return (.green, "Good")
+        case .fair: return (.orange, "Fair")
+        case .poor: return (.red, "Poor")
+        case .unavailable: return (.gray, "No current position")
+        }
     }
 
-    private func tag(_ title: LocalizedStringKey, _ symbol: String, _ value: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .foregroundStyle(.secondary)
-                .frame(width: 14)
-                .accessibilityLabel(Text(title))
-            ReadingNumber(value: value)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity)
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(1...3, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(index <= signal.rawValue ? appearance.color : Color.gray.opacity(0.28))
+                    .frame(width: 4, height: CGFloat(2 + 5 * index))
+            }
         }
-        .font(.caption.weight(.medium))
-        .padding(.horizontal, 6)
-        .frame(minHeight: 36)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: signal)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("GPS accuracy")
+        .accessibilityValue(Text(appearance.label))
+    }
+}
+
+private struct UpdateAge: View {
+    let timestamp: Date
+
+    var body: some View {
+        // Only the elapsed time needs a once-per-second redraw.
+        TimelineView(.periodic(from: timestamp, by: 1)) { context in
+            ReadingNumber(label(for: ReadingAge(since: timestamp, at: context.date)))
+        }
+    }
+
+    private func label(for age: ReadingAge) -> Text {
+        switch age {
+        case .seconds(let count): return Text("\(count)s ago")
+        case .minutes(let count): return Text("\(count) min ago")
+        case .hours(let count): return Text("\(count) h ago")
+        }
+    }
+}
+
+private struct GPSDetails: View {
+    @ObservedObject var gps: HomeGPS
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let readings = gps.readings
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
+                    row("Longitude", readings.fix?.longitudeText ?? "—")
+                    Divider()
+                    row("Latitude", readings.fix?.latitudeText ?? "—")
+                    Divider()
+                    row("Altitude", readings.elevation.map { String(format: "%.0f m", $0) } ?? "—")
+                }
+                .padding(.horizontal, 18).padding(.vertical, 4).panel()
+                .padding(.horizontal, 20).padding(.top, 12)
+                Group {
+                    if readings.fix == nil {
+                        Text("No current position")
+                    } else if readings.locationStale {
+                        Text("GPS delayed")
+                    } else if readings.elevationStale {
+                        Text("Altitude delayed")
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("GPS details").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            ReadingNumber(Text(verbatim: value))
+                .fontWeight(.medium).monospacedDigit()
+        }
+        .font(.subheadline)
+        .frame(minHeight: 48)
         .accessibilityElement(children: .combine)
     }
 }
 
 private struct ReadingNumber: View {
-    let value: String
+    let text: Text
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(_ text: Text) { self.text = text }
+
     var body: some View {
-        Text(verbatim: value)
+        text
             .contentTransition(.numericText())
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: value)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: text)
     }
 }
 

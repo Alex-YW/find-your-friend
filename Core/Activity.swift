@@ -16,15 +16,6 @@ struct Fix: Equatable {
             && (-90...90).contains(latitude) && (-180...180).contains(longitude)
             && accuracy >= 0 && accuracy.isFinite
     }
-
-    var quality: String {
-        switch accuracy {
-        case ...5: return "Excellent"
-        case ...10: return "Good"
-        case ...25: return "Fair"
-        default: return "Poor"
-        }
-    }
 }
 
 enum PisteStatus: Equatable {

@@ -10,6 +10,37 @@ final class HomeReadingsTests: XCTestCase {
             altitude: altitude, verticalAccuracy: altitude == nil ? nil : 4, speed: nil)
     }
 
+    func testSignalFollowsAccuracyAndGoesGrayUntilAFreshFix() {
+        var home = HomeReadings()
+        XCTAssertEqual(home.signal, .unavailable)
+        let cases: [(Double, HomeReadings.Signal)] = [
+            (10, .good), (10.1, .fair), (25, .fair), (25.1, .poor), (4, .good)
+        ]
+        for (index, item) in cases.enumerated() {
+            let fix = sample(Double(index), accuracy: item.0)
+            home.update(at: fix.time, with: fix)
+            XCTAssertEqual(home.signal, item.1)
+        }
+        home.update(at: start.addingTimeInterval(34))
+        XCTAssertEqual(home.signal, .unavailable)
+        XCTAssertEqual(home.fix?.accuracy, 4)
+        let next = sample(35)
+        home.update(at: next.time, with: next)
+        XCTAssertEqual(home.signal, .good)
+    }
+
+    func testAgeCountsWholeUnitsAndNeverShowsAFutureTime() {
+        func age(_ elapsed: TimeInterval) -> ReadingAge {
+            ReadingAge(since: start, at: start.addingTimeInterval(elapsed))
+        }
+        XCTAssertEqual(age(-2), .seconds(0))
+        XCTAssertEqual(age(5.9), .seconds(5))
+        XCTAssertEqual(age(59.9), .seconds(59))
+        XCTAssertEqual(age(60), .minutes(1))
+        XCTAssertEqual(age(3599), .minutes(59))
+        XCTAssertEqual(age(3600), .hours(1))
+    }
+
     func testRefreshDoesNotClearReadingsOrKeepLiveTrackerAlive() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Resources/Wanlong.geojson")
