@@ -4,13 +4,19 @@ An offline iPhone prototype for Wanlong in Chongli. **v0.3 is the current source
 
 [Five testing milestones](MILESTONES.md) · [Map source and license](MAP.md)
 
-## First run on a Mac
+## Run on your iPhone from Xcode
 
-1. Install Xcode with an iOS 17 or newer simulator runtime. Clone this repository or unzip the source.
-2. Open `FindYourFriend.xcodeproj`. Choose **FindYourFriend** and an iPhone simulator. Press **⌘R**. All app resources are local. There are no third-party app dependencies.
-3. Allow location access while using the app. The first launch uses Simplified Chinese. Tap **EN** in the upper-left **中文 / EN** control for English. The app remembers this choice. Select Wanlong or search for 万龙. Tap **开始 / Start**. The map also works if permission is denied. Drag and pinch to explore. The arrow switches between following an in-bounds fix and the full resort. The compass opens the legend. **×** asks before ending the session.
-4. To move the dot at home, drag [Examples/Wanlong.gpx](Examples/Wanlong.gpx) into the Xcode project navigator locally, leaving target membership unchecked. Run under the debugger and select **Debug → Simulate Location → Wanlong**. The sample travels uphill on part of 五索 and reverses. It tests map movement. Xcode may vary timing and omit speed or elevation accuracy, so use the deterministic tests below for status checks.
-5. For a physical iPhone, select the app target's **Signing & Capabilities**, select your Personal Team and change the bundle identifier if necessary. Connect your iPhone, enable Developer Mode if prompted and select it as the run destination. Stop location simulation before testing real GPS.
+1. Use an iPhone running iOS 17 or later and an Xcode version that supports its iOS version. Clone this repository or unzip the source. Open `FindYourFriend.xcodeproj` on your Mac. All app resources are local.
+2. Connect and unlock your iPhone. Trust the Mac if asked. If Xcode requests Developer Mode, enable it in **Settings → Privacy & Security → Developer Mode** on the iPhone, restart and confirm.
+3. Sign in under **Xcode → Settings → Accounts** (or **Apple Accounts**). A free Apple Account works for personal testing. In the project navigator, select the blue project, then **Targets → FindYourFriend → Signing & Capabilities**. Leave automatic signing enabled and select your **Personal Team**. If Xcode reports that the bundle identifier is unavailable, replace it with a unique one.
+4. Choose the **FindYourFriend** scheme and your connected iPhone in Xcode's toolbar. Press **⌘R** to build, sign, install and launch. If prompted to trust the developer, follow the prompt under **Settings → General → VPN & Device Management** on your phone.
+5. Allow precise location while using the app. The first launch uses Simplified Chinese. Tap **EN** in the upper-left **中文 / EN** control for English. Tap **开始 / Start**. Away from Wanlong, expect an outside-map notice and no live dot on the resort. Drag and pinch to explore. **×** asks before ending the session.
+
+### Try Wanlong from home
+
+With the app running from Xcode and the map open, choose **Debug → Simulate Location → Wanlong**. The [sample GPX route](Examples/Wanlong.gpx) is already in the project navigator. It follows part of 五索 uphill and reverses. Tap the location arrow to switch between following the dot and the resort overview. Xcode may vary timing or omit speed or elevation accuracy, so use the core tests below for reproducible activity checks. Set **Simulate Location → Don't Simulate Location** or stop the debug session to return to real GPS.
+
+For a simulator run, choose an installed iPhone simulator instead of a physical device and press **⌘R**. A signing team isn't needed for this route.
 
 For a command-line build check on a Mac with the iOS simulator SDK installed, run
 

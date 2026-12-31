@@ -53,6 +53,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FA000000000000000000006F = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = Examples/Wanlong.gpx;
+			sourceTree = "<group>";
+		};
 		FA000000000000000000006D = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.json.xcstrings;
@@ -154,6 +160,7 @@
 				FA000000000000000000006C,
 				FA000000000000000000006D,
 				FA000000000000000000006E,
+				FA000000000000000000006F,
 				FA0000000000000000000003,
 			);
 			sourceTree = "<group>";
